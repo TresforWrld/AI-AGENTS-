@@ -1,0 +1,2749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI COMMAND CENTER — ANICADE TECH</title>
+<style>
+/* ============================================================
+   CSS VARIABLES & RESET
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700;900&family=Orbitron:wght@400;700;900&display=swap');
+
+:root {
+  --navy:    #0a0e17;
+  --slate:   #141b24;
+  --slate2:  #1a2332;
+  --slate3:  #1f2d40;
+  --border:  #1e3050;
+  --border2: #243858;
+  --cyan:    #00e5ff;
+  --cyan2:   #00b8d4;
+  --cyan3:   #0097a7;
+  --green:   #00e676;
+  --green2:  #00c853;
+  --amber:   #ffab00;
+  --amber2:  #ff8f00;
+  --red:     #ff1744;
+  --red2:    #d50000;
+  --purple:  #b388ff;
+  --blue:    #448aff;
+  --text:    #c9d6e8;
+  --text2:   #8fa8c8;
+  --dim:     #4a6380;
+  --mono:    'Share Tech Mono', monospace;
+  --sans:    'Exo 2', sans-serif;
+  --head:    'Orbitron', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100vh;
+  overflow: hidden;
+  background: var(--navy);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Scanline CRT effect */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.025) 2px,
+    rgba(0,0,0,0.025) 4px
+  );
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* Grid noise texture overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 80%, rgba(0,229,255,0.03) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(0,230,118,0.02) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================================
+   SCROLLBARS
+   ============================================================ */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--cyan3); }
+
+/* ============================================================
+   LAYOUT SHELL
+   ============================================================ */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+/* ============================================================
+   TOP BAR
+   ============================================================ */
+#topbar {
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 0;
+  background: linear-gradient(90deg, #060a10 0%, var(--slate) 30%, var(--slate) 70%, #060a10 100%);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 100;
+}
+
+/* Glowing bottom border */
+#topbar::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 15%; right: 15%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0.6;
+}
+
+.logo-block {
+  display: flex;
+  flex-direction: column;
+  margin-right: 20px;
+}
+.logo-main {
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: var(--cyan);
+  text-shadow: 0 0 20px rgba(0,229,255,0.5), 0 0 40px rgba(0,229,255,0.2);
+  white-space: nowrap;
+}
+.logo-sub {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.tb-div {
+  width: 1px; height: 30px;
+  background: linear-gradient(180deg, transparent, var(--border2), transparent);
+  margin: 0 14px;
+  flex-shrink: 0;
+}
+
+.status-block {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.pulse-ring {
+  position: relative;
+  width: 10px; height: 10px;
+  flex-shrink: 0;
+}
+.pulse-ring::before {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse-core 2s infinite;
+}
+.pulse-ring::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid var(--green);
+  animation: pulse-ring 2s infinite;
+  opacity: 0;
+}
+@keyframes pulse-core { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(0.85)} }
+@keyframes pulse-ring  { 0%{transform:scale(0.8);opacity:0.8} 100%{transform:scale(1.8);opacity:0} }
+
+.status-text {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--green);
+  text-shadow: 0 0 8px rgba(0,230,118,0.4);
+}
+
+.tb-metric {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.tb-metric-label {
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.tb-metric-val {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--cyan);
+  text-shadow: 0 0 10px rgba(0,229,255,0.3);
+  letter-spacing: 1px;
+}
+.tb-metric-val.green { color: var(--green); text-shadow: 0 0 10px rgba(0,230,118,0.3); }
+.tb-metric-val.amber { color: var(--amber); }
+
+#eff-bar-wrap {
+  width: 60px; height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 2px;
+  overflow: hidden;
+}
+#eff-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan2), var(--cyan));
+  border-radius: 2px;
+  transition: width 0.8s ease;
+}
+
+.tb-spacer { flex: 1; }
+
+.tb-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.btn {
+  padding: 5px 11px;
+  border: 1px solid var(--border2);
+  background: rgba(26,35,50,0.8);
+  color: var(--text2);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  outline: none;
+}
+.btn:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 10px rgba(0,229,255,0.2); background: rgba(0,229,255,0.05); }
+.btn.active { border-color: var(--amber); color: var(--amber); background: rgba(255,171,0,0.08); }
+.btn.danger:hover { border-color: var(--red); color: var(--red); background: rgba(255,23,68,0.08); box-shadow: 0 0 10px rgba(255,23,68,0.2); }
+.btn.green-btn:hover { border-color: var(--green); color: var(--green); background: rgba(0,230,118,0.08); }
+
+/* ============================================================
+   METRICS ROW
+   ============================================================ */
+#metrics-row {
+  height: 72px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(14,19,30,0.6);
+  border-bottom: 1px solid var(--border);
+}
+
+.mc {
+  background: var(--slate2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 7px 11px;
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  transition: border-color 0.3s;
+}
+.mc::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--cyan);
+  opacity: 0.4;
+}
+.mc:nth-child(2)::before { background: var(--green); }
+.mc:nth-child(3)::before { background: var(--amber); }
+.mc:nth-child(4)::before { background: var(--purple); }
+.mc:nth-child(5)::before { background: var(--cyan); }
+.mc:nth-child(6)::before { background: var(--blue); }
+.mc:hover { border-color: var(--border2); }
+
+.mc-label {
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--dim);
+  font-family: var(--mono);
+  margin-bottom: 3px;
+}
+.mc-value {
+  font-family: var(--head);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+  transition: color 0.3s;
+}
+.mc-value.c1 { color: var(--cyan); text-shadow: 0 0 12px rgba(0,229,255,0.3); }
+.mc-value.c2 { color: var(--green); text-shadow: 0 0 12px rgba(0,230,118,0.3); }
+.mc-value.c3 { color: var(--amber); }
+.mc-value.c4 { color: var(--purple); }
+.mc-value.c5 { color: var(--cyan); }
+.mc-value.c6 { color: var(--blue); }
+.mc-delta {
+  font-family: var(--mono);
+  font-size: 8px;
+  margin-top: 2px;
+  transition: color 0.3s;
+}
+.mc-delta.up   { color: var(--green); }
+.mc-delta.down { color: var(--red); }
+.mc-delta.flat { color: var(--dim); }
+
+@keyframes mc-flash-g { 0%,100%{background:var(--slate2)} 40%{background:rgba(0,230,118,0.1)} }
+@keyframes mc-flash-r { 0%,100%{background:var(--slate2)} 40%{background:rgba(255,23,68,0.1)} }
+.mc.fg { animation: mc-flash-g 0.7s ease; }
+.mc.fr { animation: mc-flash-r 0.7s ease; }
+
+/* ============================================================
+   MAIN GRID
+   ============================================================ */
+#main-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 230px 1fr 230px;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  padding: 6px 10px;
+  overflow: hidden;
+}
+
+/* ============================================================
+   PANEL BASE
+   ============================================================ */
+.panel {
+  background: var(--slate);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  position: relative;
+}
+.panel::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan3), transparent);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.ph {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(10,14,23,0.5);
+  flex-shrink: 0;
+}
+.ph-icon { font-size: 12px; }
+.ph-title {
+  font-family: var(--head);
+  font-size: 8px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+.ph-badge {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 8px;
+  background: var(--slate3);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 10px;
+  color: var(--dim);
+}
+.ph-live {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 4px;
+  font-family: var(--mono); font-size: 7px; color: var(--green);
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.ph-live-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--green);
+  animation: pulse-core 1.5s infinite;
+}
+
+.pb {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px;
+  min-height: 0;
+}
+
+/* ============================================================
+   AGENT PANEL (left col, spans 2 rows)
+   ============================================================ */
+#p-agents {
+  grid-column: 1;
+  grid-row: 1 / 3;
+}
+
+.agent-card {
+  background: var(--slate2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 8px 9px;
+  margin-bottom: 5px;
+  cursor: pointer;
+  transition: border-color 0.25s, background 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+.agent-card::after {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--cyan);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.agent-card:hover::after { opacity: 0.7; }
+.agent-card:hover { border-color: var(--cyan3); }
+
+@keyframes ac-flash {
+  0%   { border-color: var(--border); box-shadow: none; }
+  30%  { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,229,255,0.25); }
+  100% { border-color: var(--border); box-shadow: none; }
+}
+.agent-card.flashing { animation: ac-flash 0.6s ease; }
+
+.ac-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ac-icon { font-size: 17px; flex-shrink: 0; }
+.ac-info { flex: 1; min-width: 0; }
+.ac-name {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ac-status-wrap { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+
+.ac-status {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 7px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+.ac-status.idle     { background: rgba(74,99,128,0.2); color: var(--dim); border: 1px solid rgba(74,99,128,0.3); }
+.ac-status.active   { background: rgba(0,230,118,0.12); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+.ac-status.busy     { background: rgba(255,171,0,0.12); color: var(--amber); border: 1px solid rgba(255,171,0,0.3); }
+.ac-status.error    { background: rgba(255,23,68,0.12); color: var(--red); border: 1px solid rgba(255,23,68,0.3); }
+
+.ac-activity-count {
+  font-family: var(--mono);
+  font-size: 7px;
+  color: var(--dim);
+}
+
+.ac-spark {
+  width: 48px; height: 18px;
+  flex-shrink: 0;
+}
+
+.ac-last {
+  font-size: 8px;
+  color: var(--dim);
+  margin-top: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.ac-log {
+  display: none;
+  margin-top: 7px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+  max-height: 110px;
+  overflow-y: auto;
+}
+.ac-log.open { display: block; }
+.ac-log-line {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--text2);
+  opacity: 0.75;
+  line-height: 1.7;
+  padding: 0;
+  border-bottom: 1px dotted rgba(30,48,80,0.4);
+}
+.ac-log-line:last-child { border-bottom: none; }
+.ac-log-line .lt { color: var(--cyan3); margin-right: 5px; font-size: 7px; }
+.ac-log-line .lm { color: var(--text); opacity: 0.8; }
+
+/* ============================================================
+   ORDER PIPELINE (center, row 1)
+   ============================================================ */
+#p-orders {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.kanban {
+  display: flex;
+  gap: 6px;
+  height: 100%;
+  padding: 2px;
+}
+.kb-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.kb-col-hd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.kb-col-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.kb-col-name {
+  font-family: var(--mono);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--dim);
+  flex: 1;
+}
+.kb-col-cnt {
+  font-family: var(--mono);
+  font-size: 9px;
+  background: var(--slate3);
+  padding: 0px 5px;
+  border-radius: 8px;
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+.kb-cards {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.order-card {
+  background: var(--slate3);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 5px 7px;
+  animation: card-in 0.3s ease;
+  transition: border-color 0.2s;
+  cursor: default;
+}
+.order-card:hover { border-color: var(--cyan3); }
+@keyframes card-in { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:translateY(0)} }
+
+.oc-id   { font-family: var(--mono); font-size: 7px; color: var(--cyan2); letter-spacing: 0.5px; }
+.oc-name { font-size: 9px; font-weight: 600; color: var(--text); margin-top: 1px; }
+.oc-val  { font-family: var(--mono); font-size: 8px; color: var(--green); margin-top: 1px; }
+.oc-meta { font-size: 7px; color: var(--dim); margin-top: 1px; display: flex; gap: 5px; }
+.oc-ch   { background: var(--slate2); padding: 0 3px; border-radius: 2px; border: 1px solid var(--border); }
+
+/* ============================================================
+   LEAD TRACKER (right col, row 1)
+   ============================================================ */
+#p-leads {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.lead-row {
+  background: var(--slate2);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--border);
+  border-radius: 2px;
+  padding: 5px 7px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  animation: card-in 0.3s ease;
+}
+.lead-row:hover { border-color: var(--cyan3); }
+.lead-row.won  { border-left-color: var(--green); }
+.lead-row.lost { border-left-color: var(--red); opacity: 0.5; }
+.lead-row.new  { border-left-color: var(--cyan); }
+.lead-row.qualified { border-left-color: var(--amber); }
+
+.lr-top { display: flex; align-items: flex-start; gap: 4px; }
+.lr-company { font-size: 9px; font-weight: 600; color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-val { font-family: var(--mono); font-size: 8px; color: var(--green); white-space: nowrap; }
+.lr-contact { font-size: 8px; color: var(--dim); margin-top: 1px; }
+.lr-bottom { display: flex; align-items: center; gap: 5px; margin-top: 4px; }
+.lr-score-bar { flex: 1; height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; }
+.lr-score-fill { height: 100%; border-radius: 1px; transition: width 0.5s ease; }
+.lr-score-num { font-family: var(--mono); font-size: 7px; color: var(--dim); white-space: nowrap; }
+
+.badge {
+  font-family: var(--mono);
+  font-size: 7px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.badge-new       { background:rgba(0,229,255,0.1); color:var(--cyan);   border:1px solid rgba(0,229,255,0.25); }
+.badge-contacted { background:rgba(68,138,255,0.1); color:var(--blue);  border:1px solid rgba(68,138,255,0.25); }
+.badge-qualified { background:rgba(255,171,0,0.1); color:var(--amber);  border:1px solid rgba(255,171,0,0.25); }
+.badge-proposal  { background:rgba(179,136,255,0.1);color:var(--purple);border:1px solid rgba(179,136,255,0.25); }
+.badge-won       { background:rgba(0,230,118,0.15); color:var(--green); border:1px solid rgba(0,230,118,0.3); }
+.badge-lost      { background:rgba(255,23,68,0.1);  color:var(--red);   border:1px solid rgba(255,23,68,0.25); }
+.badge-received  { background:rgba(0,229,255,0.08); color:var(--cyan2); border:1px solid rgba(0,229,255,0.15); }
+.badge-processing{ background:rgba(255,171,0,0.08); color:var(--amber); border:1px solid rgba(255,171,0,0.2); }
+.badge-ready     { background:rgba(179,136,255,0.1);color:var(--purple);border:1px solid rgba(179,136,255,0.25); }
+.badge-completed { background:rgba(0,230,118,0.1);  color:var(--green); border:1px solid rgba(0,230,118,0.2); }
+.badge-draft     { background:rgba(74,99,128,0.2);  color:var(--dim);   border:1px solid rgba(74,99,128,0.3); }
+.badge-sent      { background:rgba(0,229,255,0.08); color:var(--cyan);  border:1px solid rgba(0,229,255,0.2); }
+.badge-viewed    { background:rgba(255,171,0,0.08); color:var(--amber); border:1px solid rgba(255,171,0,0.2); }
+.badge-accepted  { background:rgba(0,230,118,0.15); color:var(--green); border:1px solid rgba(0,230,118,0.3); }
+.badge-declined  { background:rgba(255,23,68,0.1);  color:var(--red);   border:1px solid rgba(255,23,68,0.25); }
+
+/* ============================================================
+   QUOTE PIPELINE (center, row 2)
+   ============================================================ */
+#p-quotes {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.quote-card {
+  background: var(--slate3);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 4px 6px;
+  margin-bottom: 3px;
+  animation: card-in 0.3s ease;
+  transition: all 0.3s;
+}
+.quote-card:hover { border-color: var(--cyan3); }
+.quote-card.accepted {
+  border-left: 2px solid var(--green);
+  animation: card-in 0.3s ease, quote-glow 1.2s ease;
+}
+.quote-card.declined { border-left: 2px solid var(--red); opacity: 0.6; }
+@keyframes quote-glow {
+  0%,100%{}
+  50%{box-shadow:0 0 14px rgba(0,230,118,0.3);background:rgba(0,230,118,0.06);}
+}
+
+.qc-id     { font-family:var(--mono); font-size:7px; color:var(--cyan2); }
+.qc-client { font-size:9px; font-weight:600; color:var(--text); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.qc-total  { font-family:var(--mono); font-size:8px; color:var(--green); }
+.qc-exp    { font-family:var(--mono); font-size:7px; color:var(--amber); }
+
+/* ============================================================
+   CHART + ALERTS PANEL (right col, row 2)
+   ============================================================ */
+#p-chart {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+#chart-area {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 8px 4px 0;
+  gap: 2px;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.chart-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  position: relative;
+  cursor: pointer;
+}
+.chart-bar {
+  width: 80%;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(to top, var(--cyan3), var(--cyan));
+  transition: height 0.5s ease;
+  min-height: 2px;
+  position: relative;
+}
+.chart-col:hover .chart-bar {
+  background: linear-gradient(to top, var(--cyan2), var(--cyan));
+  box-shadow: 0 0 8px rgba(0,229,255,0.3);
+}
+.chart-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--slate3);
+  border: 1px solid var(--border2);
+  padding: 2px 5px;
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--cyan);
+  border-radius: 2px;
+  white-space: nowrap;
+  z-index: 10;
+}
+.chart-col:hover .chart-tooltip { display: block; }
+
+#chart-svg-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+#chart-footer {
+  padding: 4px 8px 5px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.cf-legend {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 8px; color: var(--dim);
+}
+.cf-dot {
+  width: 8px; height: 8px; border-radius: 1px;
+}
+#cf-total {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--cyan);
+}
+
+/* ============================================================
+   ALERTS PANEL (floating, bottom-right)
+   ============================================================ */
+#alert-panel {
+  position: fixed;
+  bottom: 44px;
+  right: 10px;
+  width: 270px;
+  background: var(--slate);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  max-height: 210px;
+  box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+}
+
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  animation: card-in 0.3s ease;
+  font-size: 8px;
+  line-height: 1.4;
+}
+.alert-item:last-child { border-bottom: none; }
+.alert-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.alert-dot.info     { background: var(--cyan); }
+.alert-dot.warning  { background: var(--amber); box-shadow: 0 0 5px rgba(255,171,0,0.4); }
+.alert-dot.critical { background: var(--red); box-shadow: 0 0 5px rgba(255,23,68,0.5); }
+.alert-body { flex: 1; color: var(--text2); }
+.alert-ts   { font-family: var(--mono); font-size: 7px; color: var(--dim); flex-shrink: 0; }
+.alert-x    { background: none; border: none; color: var(--dim); cursor: pointer; font-size: 8px; padding: 0; flex-shrink: 0; line-height: 1; }
+.alert-x:hover { color: var(--red); }
+#alert-scroll { flex: 1; overflow-y: auto; }
+
+/* ============================================================
+   EVENT FEED (ticker)
+   ============================================================ */
+#event-feed {
+  height: 38px;
+  flex-shrink: 0;
+  background: rgba(10,14,23,0.8);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+  z-index: 10;
+}
+#ef-label {
+  padding: 0 10px;
+  font-family: var(--head);
+  font-size: 7px;
+  letter-spacing: 2px;
+  color: var(--cyan);
+  border-right: 1px solid var(--border);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  background: rgba(10,14,23,0.9);
+  z-index: 2;
+  white-space: nowrap;
+}
+#ef-mask-l, #ef-mask-r {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 30px;
+  z-index: 1;
+  pointer-events: none;
+}
+#ef-mask-l { left: 80px; background: linear-gradient(90deg, var(--navy), transparent); }
+#ef-mask-r { right: 0;   background: linear-gradient(-90deg, rgba(10,14,23,0.8), transparent); }
+
+#ef-ticker {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  animation: ticker-scroll 60s linear infinite;
+  padding-left: 20px;
+}
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.ef-event {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 8px;
+  margin-right: 35px;
+  opacity: 0.8;
+}
+.ef-time   { color: var(--dim); }
+.ef-agent  { color: var(--cyan); }
+.ef-sep    { color: var(--border2); }
+.ef-type   { color: var(--amber); }
+.ef-detail { color: var(--text); opacity: 0.7; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+
+/* ============================================================
+   TOAST NOTIFICATIONS
+   ============================================================ */
+#toast-area {
+  position: fixed;
+  top: 58px; right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 1000;
+  pointer-events: none;
+}
+.toast {
+  background: var(--slate2);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  padding: 8px 12px;
+  max-width: 250px;
+  pointer-events: all;
+  animation: toast-in 0.35s cubic-bezier(0.175,0.885,0.32,1.275);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+@keyframes toast-in {
+  from { opacity:0; transform:translateX(50px) scale(0.9); }
+  to   { opacity:1; transform:translateX(0)    scale(1); }
+}
+.toast-out {
+  animation: toast-out 0.3s ease forwards;
+}
+@keyframes toast-out {
+  to { opacity:0; transform:translateX(30px); }
+}
+.toast.info     { border-left: 3px solid var(--cyan); }
+.toast.success  { border-left: 3px solid var(--green); }
+.toast.warning  { border-left: 3px solid var(--amber); }
+.toast.critical { border-left: 3px solid var(--red); }
+.toast-title {
+  font-family: var(--mono);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 3px;
+}
+.toast.info     .toast-title { color: var(--cyan); }
+.toast.success  .toast-title { color: var(--green); }
+.toast.warning  .toast-title { color: var(--amber); }
+.toast.critical .toast-title { color: var(--red); }
+.toast-body { font-size: 9px; color: var(--text2); line-height: 1.4; }
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+#modal-bg {
+  position: fixed; inset: 0;
+  background: rgba(5,8,14,0.88);
+  z-index: 2000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+#modal-bg.open { display: flex; }
+#modal-box {
+  background: var(--slate);
+  border: 1px solid var(--cyan2);
+  border-radius: 4px;
+  width: 500px;
+  max-width: 96vw;
+  max-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 50px rgba(0,229,255,0.12), 0 20px 60px rgba(0,0,0,0.6);
+  animation: modal-in 0.25s ease;
+}
+@keyframes modal-in {
+  from { opacity:0; transform:scale(0.94) translateY(-10px); }
+  to   { opacity:1; transform:scale(1) translateY(0); }
+}
+#modal-hd {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(10,14,23,0.5);
+}
+#modal-title {
+  font-family: var(--head);
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  color: var(--cyan);
+}
+#modal-close {
+  margin-left: auto;
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--dim);
+  cursor: pointer;
+  padding: 3px 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+  border-radius: 2px;
+  transition: all 0.15s;
+}
+#modal-close:hover { border-color: var(--red); color: var(--red); }
+#modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+.modal-log-line {
+  font-family: var(--mono);
+  font-size: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dotted rgba(30,48,80,0.5);
+  line-height: 1.6;
+  display: flex;
+  gap: 8px;
+}
+.modal-log-line:last-child { border-bottom: none; }
+.mll-ts  { color: var(--cyan3); flex-shrink: 0; font-size: 7px; }
+.mll-msg { color: var(--text); opacity: 0.85; }
+
+/* ============================================================
+   INIT OVERLAY
+   ============================================================ */
+#init-screen {
+  position: fixed; inset: 0;
+  background: var(--navy);
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+#init-screen.gone { display: none; }
+.init-logo {
+  font-family: var(--head);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: var(--cyan);
+  text-shadow: 0 0 30px rgba(0,229,255,0.6), 0 0 60px rgba(0,229,255,0.2);
+  text-align: center;
+}
+.init-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--dim);
+  text-align: center;
+  margin-top: 4px;
+}
+.init-progress {
+  width: 320px;
+  height: 2px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.init-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan3), var(--cyan));
+  box-shadow: 0 0 10px rgba(0,229,255,0.6);
+  border-radius: 2px;
+  transition: width 0.2s ease;
+}
+.init-log-text {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--dim);
+  text-align: center;
+  min-height: 14px;
+}
+.init-log-text span { color: var(--cyan); }
+.init-grid {
+  display: flex;
+  gap: 30px;
+  margin-top: 6px;
+}
+.init-agent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 7px;
+  color: var(--dim);
+  letter-spacing: 1px;
+}
+.init-agent .ia-icon { font-size: 18px; }
+.init-agent .ia-ok { color: var(--green); display: none; }
+.init-agent.done .ia-ok { display: block; }
+.init-agent.done { color: var(--green); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 1280px) {
+  #main-grid { grid-template-columns: 210px 1fr 210px; gap: 5px; }
+  .mc-value { font-size: 15px; }
+  .logo-main { font-size: 11px; }
+}
+@media (max-width: 1080px) {
+  #main-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    overflow-y: auto;
+    height: auto;
+  }
+  #p-agents  { grid-column: 1; grid-row: 1; }
+  #p-orders  { grid-column: 2; grid-row: 1; }
+  #p-leads   { grid-column: 1; grid-row: 2; }
+  #p-quotes  { grid-column: 2; grid-row: 2; }
+  #p-chart   { grid-column: 1 / 3; grid-row: 3; }
+  #metrics-row { grid-template-columns: repeat(3,1fr); height: auto; }
+  body { overflow: auto; }
+}
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+.flex { display:flex; }
+.items-center { align-items:center; }
+.gap4 { gap:4px; }
+.gap6 { gap:6px; }
+.ml-auto { margin-left:auto; }
+.mono { font-family:var(--mono); }
+.dim  { color:var(--dim); }
+.cyan { color:var(--cyan); }
+.green{ color:var(--green); }
+.amber{ color:var(--amber); }
+.red  { color:var(--red); }
+</style>
+</head>
+<body>
+<!-- INIT SCREEN -->
+<div id="init-screen">
+  <div>
+    <div class="init-logo">AI COMMAND CENTER</div>
+    <div class="init-sub">ANICADE TECH · KABWE · MULTI-AGENT SYSTEM v2.0</div>
+  </div>
+  <div class="init-progress"><div class="init-prog-fill" id="init-fill" style="width:0%"></div></div>
+  <div class="init-log-text" id="init-log">Initializing...</div>
+  <div class="init-grid" id="init-agents">
+    <div class="init-agent" id="ia-order"><div class="ia-icon">📦</div><div>ORDER</div><div class="ia-ok">✓ ONLINE</div></div>
+    <div class="init-agent" id="ia-quote"><div class="ia-icon">📋</div><div>QUOTE</div><div class="ia-ok">✓ ONLINE</div></div>
+    <div class="init-agent" id="ia-lead"><div class="ia-icon">🎯</div><div>LEAD</div><div class="ia-ok">✓ ONLINE</div></div>
+    <div class="init-agent" id="ia-comm"><div class="ia-icon">💬</div><div>COMM</div><div class="ia-ok">✓ ONLINE</div></div>
+    <div class="init-agent" id="ia-analytics"><div class="ia-icon">📊</div><div>ANALYTICS</div><div class="ia-ok">✓ ONLINE</div></div>
+    <div class="init-agent" id="ia-strategic"><div class="ia-icon">🧠</div><div>STRATEGIC</div><div class="ia-ok">✓ ONLINE</div></div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div class="logo-block">
+      <div class="logo-main">AI COMMAND CENTER</div>
+      <div class="logo-sub">ANICADE TECH · KABWE · ZMB</div>
+    </div>
+    <div class="tb-div"></div>
+    <div class="status-block">
+      <div class="pulse-ring"></div>
+      <div class="status-text">OPERATIONAL</div>
+    </div>
+    <div class="tb-div"></div>
+    <div class="tb-metric">
+      <div class="tb-metric-label">UPTIME</div>
+      <div class="tb-metric-val" id="tb-uptime">00:00:00</div>
+    </div>
+    <div class="tb-div"></div>
+    <div class="tb-metric">
+      <div class="tb-metric-label">EFFICIENCY</div>
+      <div class="tb-metric-val" id="tb-eff">72</div>
+      <div id="eff-bar-wrap"><div id="eff-bar" style="width:72%"></div></div>
+    </div>
+    <div class="tb-div"></div>
+    <div class="tb-metric">
+      <div class="tb-metric-label">EVENTS / MIN</div>
+      <div class="tb-metric-val green" id="tb-epm">0</div>
+    </div>
+    <div class="tb-div"></div>
+    <div class="tb-metric">
+      <div class="tb-metric-label">AGENTS ACTIVE</div>
+      <div class="tb-metric-val amber" id="tb-agents">0 / 6</div>
+    </div>
+    <div class="tb-spacer"></div>
+    <div class="tb-actions">
+      <button class="btn" id="btn-pause" onclick="G.togglePause()">⏸ PAUSE ALL</button>
+      <button class="btn green-btn" onclick="G.exportReport()">⬇ EXPORT</button>
+      <button class="btn danger" onclick="G.resetSystem()">↺ RESET</button>
+    </div>
+  </div>
+
+  <!-- METRICS ROW -->
+  <div id="metrics-row">
+    <div class="mc" id="mc0">
+      <div class="mc-label">Total Revenue</div>
+      <div class="mc-value c1" id="mv0">$0</div>
+      <div class="mc-delta flat" id="md0">— no change</div>
+    </div>
+    <div class="mc" id="mc1">
+      <div class="mc-label">Completed Orders</div>
+      <div class="mc-value c2" id="mv1">0</div>
+      <div class="mc-delta flat" id="md1">— no change</div>
+    </div>
+    <div class="mc" id="mc2">
+      <div class="mc-label">Pending Quotes</div>
+      <div class="mc-value c3" id="mv2">0</div>
+      <div class="mc-delta flat" id="md2">— no change</div>
+    </div>
+    <div class="mc" id="mc3">
+      <div class="mc-label">Active Leads</div>
+      <div class="mc-value c4" id="mv3">0</div>
+      <div class="mc-delta flat" id="md3">— no change</div>
+    </div>
+    <div class="mc" id="mc4">
+      <div class="mc-label">Conversion Rate</div>
+      <div class="mc-value c5" id="mv4">0.0%</div>
+      <div class="mc-delta flat" id="md4">— no change</div>
+    </div>
+    <div class="mc" id="mc5">
+      <div class="mc-label">Avg Response Time</div>
+      <div class="mc-value c6" id="mv5">0.0s</div>
+      <div class="mc-delta flat" id="md5">— no change</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div id="main-grid">
+
+    <!-- AGENT ACTIVITY PANEL (left, spans 2 rows) -->
+    <div class="panel" id="p-agents">
+      <div class="ph">
+        <div class="ph-icon">🤖</div>
+        <div class="ph-title">Agent Activity</div>
+        <div class="ph-live"><div class="ph-live-dot"></div>LIVE</div>
+      </div>
+      <div class="pb" id="agent-list"></div>
+    </div>
+
+    <!-- ORDER PIPELINE (center, row 1) -->
+    <div class="panel" id="p-orders">
+      <div class="ph">
+        <div class="ph-icon">📦</div>
+        <div class="ph-title">Order Pipeline</div>
+        <div class="ph-badge" id="ob-count">0 ORDERS</div>
+      </div>
+      <div class="pb" style="padding:5px;">
+        <div class="kanban" id="order-kanban"></div>
+      </div>
+    </div>
+
+    <!-- LEAD TRACKER (right, row 1) -->
+    <div class="panel" id="p-leads">
+      <div class="ph">
+        <div class="ph-icon">🎯</div>
+        <div class="ph-title">Lead Tracker</div>
+        <div class="ph-badge" id="lb-count">0 LEADS</div>
+      </div>
+      <div class="pb" id="lead-list"></div>
+    </div>
+
+    <!-- QUOTE PIPELINE (center, row 2) -->
+    <div class="panel" id="p-quotes">
+      <div class="ph">
+        <div class="ph-icon">📋</div>
+        <div class="ph-title">Quotation Pipeline</div>
+        <div class="ph-badge" id="qb-count">0 QUOTES</div>
+      </div>
+      <div class="pb" style="padding:5px;">
+        <div class="kanban" id="quote-kanban"></div>
+      </div>
+    </div>
+
+    <!-- REVENUE CHART (right, row 2) -->
+    <div class="panel" id="p-chart">
+      <div class="ph">
+        <div class="ph-icon">📈</div>
+        <div class="ph-title">Revenue Timeline</div>
+        <div class="ph-badge">LAST 20 PERIODS</div>
+      </div>
+      <div id="chart-area">
+        <svg id="chart-svg-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div id="chart-footer">
+        <div class="cf-legend"><div class="cf-dot" style="background:var(--cyan)"></div>Revenue</div>
+        <div class="cf-legend"><div class="cf-dot" style="background:var(--green);height:2px;margin-top:3px"></div>Trend</div>
+        <div id="cf-total" class="mono">TOTAL: $0</div>
+      </div>
+    </div>
+
+  </div><!-- /main-grid -->
+
+  <!-- EVENT FEED -->
+  <div id="event-feed">
+    <div id="ef-label">LIVE FEED</div>
+    <div id="ef-mask-l"></div>
+    <div id="ef-mask-r"></div>
+    <div id="ef-ticker"></div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ALERT PANEL (floating) -->
+<div id="alert-panel">
+  <div class="ph" style="cursor:default;">
+    <div class="ph-icon">⚠</div>
+    <div class="ph-title">System Alerts</div>
+    <div class="ph-live"><div class="ph-live-dot"></div>LIVE</div>
+    <div class="ph-badge" id="alert-cnt">0</div>
+  </div>
+  <div id="alert-scroll"></div>
+</div>
+
+<!-- TOAST AREA -->
+<div id="toast-area"></div>
+
+<!-- MODAL -->
+<div id="modal-bg" onclick="G.closeModal(event)">
+  <div id="modal-box">
+    <div id="modal-hd">
+      <div id="modal-title">AGENT LOG</div>
+      <button id="modal-close" onclick="G.closeModal()">✕ CLOSE</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+/* =============================================================
+   AI COMMAND CENTER — FULL SIMULATION ENGINE
+   ANICADE TECH | Multi-Agent Business Command Center
+   Architecture: 6 autonomous JS agents + EventBus + Dashboard
+   ============================================================= */
+
+'use strict';
+
+// ─────────────────────────────────────────────────────────────
+// UTILITIES
+// ─────────────────────────────────────────────────────────────
+const U = {
+  rand:  (a,b) => Math.floor(Math.random()*(b-a+1))+a,
+  randF: (a,b) => Math.random()*(b-a)+a,
+  pick:  arr  => arr[Math.floor(Math.random()*arr.length)],
+  uid:   (p='') => p + Math.random().toString(36).slice(2,8).toUpperCase(),
+  now:   () => Date.now(),
+  fmt$:  n => '$' + Number(n).toLocaleString('en', {minimumFractionDigits:0, maximumFractionDigits:0}),
+  fmtT:  d => new Date(d).toTimeString().slice(0,8),
+  fmtTS: d => new Date(d).toTimeString().slice(0,5),
+  trunc: (s,n) => s && s.length>n ? s.slice(0,n)+'…' : s,
+  sleep: ms => new Promise(r => setTimeout(r, ms)),
+  qs:    sel => document.querySelector(sel),
+  el:    id  => document.getElementById(id),
+};
+
+// ─────────────────────────────────────────────────────────────
+// DATA POOLS
+// ─────────────────────────────────────────────────────────────
+const POOL = {
+  names: ['Amara Osei','Chanda Mutale','Mwiza Phiri','Bwalya Mwansa','Naledi Dube',
+          'Thabo Nkosi','Sipho Banda','Zanele Moyo','Kwame Asante','Fatima Al-Rashid',
+          'Lucas Ferreira','Anika Patel','Dmitri Volkov','Yuki Tanaka','Carlos Medina',
+          'Sofia Reinholt','Ali Hassan','Priya Singh','Marcus Cole','Ingrid Olsen',
+          'Tendai Moyo','Nnamdi Okafor','Amira Benjelloun','Jin-ho Park','Eva Johansson'],
+
+  companies: ['TechNova Zambia','Copper Belt Industries','Lusaka Digital','SunFlower Agri',
+              'Greenfields Ltd','Zambezi Capital','Peak Solutions','Atlas Ventures',
+              'NexGen Systems','BluePeak Consulting','Copperbelt Mining Co','Horizon Trade',
+              'Kitwe Commerce','CapCity Holdings','Savanna Tech','Ubuntu Systems',
+              'Sunrise Exports','Meridian Group','Delta Dynamics','Apex Innovations',
+              'RedRock Mining','StarlinkAfrica','Nkana Steel','Lilayi Logistics','ZedCloud'],
+
+  services: ['Full-Stack Web Development','Mobile App Design & Build','Cloud Infrastructure Migration',
+             'SEO & Digital Marketing Suite','Brand Identity & Strategy Package','E-Commerce Platform Setup',
+             'REST API Integration','Cybersecurity Audit & Hardening','Business Analytics Dashboard',
+             'IT Support & Maintenance Contract','Custom ERP Software','UI/UX Research & Redesign',
+             'Social Media Campaign Management','Database Architecture & Optimization','AI Chatbot Integration',
+             'Network Infrastructure Upgrade','Software Quality Assurance','DevOps Pipeline Setup'],
+
+  industries: ['Technology','Agriculture','Mining','Finance','Retail','Healthcare',
+               'Education','Manufacturing','Real Estate','Logistics','Media',
+               'Energy','Construction','Tourism','Telecommunications'],
+
+  channels: ['Web','WhatsApp','Email','Phone','Referral','Social Media','Direct Walk-in'],
+
+  leadSources: ['Google Search','LinkedIn Outreach','Referral Partner','Industry Event',
+                'Cold Email Campaign','Partner Network','Trade Show','Online Ad'],
+
+  intents: ['order_query','quote_followup','general_inquiry','complaint','partnership_request',
+            'support_ticket','billing_query','feedback'],
+
+  complications: {
+    order: ['Payment verification required','Stock availability check failed','Delivery address unconfirmed',
+            'Client credit hold detected','Custom specification mismatch'],
+    quote: ['Client requested line item revision','Pricing discrepancy flagged','Approval chain delay',
+            'Competitor counter-quote received','Scope creep in requirements'],
+    lead:  ['Duplicate lead record detected','Contact phone number invalid','Company already a client',
+            'Lead unresponsive after 3 attempts','Decision-maker changed'],
+    comm:  ['Spam filter triggered — manual review','VIP client flagged for priority routing',
+            'Message language unsupported — translation required','Duplicate inquiry from same sender']
+  }
+};
+
+// ─────────────────────────────────────────────────────────────
+// GLOBAL DATABASE
+// ─────────────────────────────────────────────────────────────
+const DB = {
+  orders:   [],
+  quotes:   [],
+  leads:    [],
+  messages: [],
+  events:   [],
+  metrics: {
+    totalRevenue:    0,
+    periodRevenue:   0,
+    completedOrders: 0,
+    acceptedQuotes:  0,
+    declinedQuotes:  0,
+    pendingQuotes:   0,
+    activeLeads:     0,
+    wonLeads:        0,
+    lostLeads:       0,
+    conversionRate:  0,
+    avgResponseTime: 4.2,
+    systemEfficiency:72,
+    revenueHistory:  [],
+    agentActions: { order:0, quote:0, lead:0, comm:0, analytics:0, strategic:0 }
+  }
+};
+
+// Sequence counters
+const SEQ = { order:0, quote:0, lead:0, msg:0, event:0 };
+
+// Ephemeral UI state
+let PAUSED      = false;
+let START_TIME  = U.now();
+let epmCounter  = 0;
+let epmValue    = 0;
+let activeAgentCount = 0;
+let prevMetrics = {};
+let expandedAgent = null;
+
+// ─────────────────────────────────────────────────────────────
+// EVENT BUS (pub/sub)
+// ─────────────────────────────────────────────────────────────
+const Bus = (() => {
+  const _h = {};
+  return {
+    on(ch, fn) {
+      (_h[ch] = _h[ch]||[]).push(fn);
+    },
+    emit(ch, payload, agentId='system', severity='info') {
+      const ev = {
+        id:        U.uid('EV'),
+        timestamp: U.now(),
+        agentId,
+        channel:   ch,
+        payload:   payload||{},
+        severity
+      };
+      DB.events.unshift(ev);
+      if (DB.events.length > 300) DB.events.pop();
+      SEQ.event++;
+      epmCounter++;
+      tickerUpdate();
+      (_h[ch]||[]).forEach(fn => { try{ fn(ev); }catch(e){} });
+      (_h['*'] ||[]).forEach(fn => { try{ fn(ev); }catch(e){} });
+    }
+  };
+})();
+
+// ─────────────────────────────────────────────────────────────
+// BASE AGENT
+// ─────────────────────────────────────────────────────────────
+class Agent {
+  constructor(id, name, icon, min, max) {
+    this.id     = id;
+    this.name   = name;
+    this.icon   = icon;
+    this.minI   = min;
+    this.maxI   = max;
+    this.status = 'idle';
+    this.lastAction = 'Awaiting first cycle...';
+    this.logs   = [];
+    this._timer = null;
+  }
+
+  log(msg, level='info') {
+    const entry = { ts: U.now(), msg, level };
+    this.logs.unshift(entry);
+    if (this.logs.length > 60) this.logs.pop();
+    this.lastAction = msg;
+    DB.metrics.agentActions[this.id] = (DB.metrics.agentActions[this.id]||0) + 1;
+    updateAgentCard(this.id);
+  }
+
+  setStatus(s) {
+    this.status = s;
+    if (s === 'active') activeAgentCount = Math.min(6, activeAgentCount+1);
+    else activeAgentCount = Math.max(0, activeAgentCount-1);
+    updateAgentCard(this.id);
+    U.el('tb-agents').textContent = Math.min(6, Object.values(agents).filter(a=>a.status==='active').length) + ' / 6';
+  }
+
+  start() {
+    const loop = async () => {
+      if (!PAUSED) {
+        this.setStatus('active');
+        try { await this.run(); } catch(e) { console.warn(this.id, e); }
+        this.setStatus('idle');
+      }
+      const delay = U.rand(this.minI, this.maxI);
+      this._timer = setTimeout(loop, delay);
+    };
+    // Stagger agent start times so they don't fire simultaneously
+    const staggerDelay = {
+      order: 500, quote: 2000, lead: 1200, comm: 800, analytics: 300, strategic: 3500
+    }[this.id] || 1000;
+    this._timer = setTimeout(loop, staggerDelay);
+  }
+
+  stop() { if (this._timer) clearTimeout(this._timer); }
+
+  async run() {} // override in subclass
+}
+
+// ─────────────────────────────────────────────────────────────
+// ORDER MANAGEMENT AGENT
+// ─────────────────────────────────────────────────────────────
+class OrderAgent extends Agent {
+  constructor() { super('order', 'Order Management', '📦', 8000, 15000); }
+
+  async run() {
+    // 10% chance of complication instead of new order
+    if (Math.random() < 0.1) {
+      await this.handleComplication(); return;
+    }
+    // Try to advance stalled orders
+    this.nudgeStalledOrders();
+    // Create new order
+    await this.createOrder();
+  }
+
+  async createOrder() {
+    const customer  = U.pick(POOL.names);
+    const service   = U.pick(POOL.services);
+    const qty       = U.rand(1, 5);
+    const unitPrice = U.rand(250, 5500);
+    const total     = qty * unitPrice;
+    const channel   = U.pick(POOL.channels);
+
+    const order = {
+      id:           'O-' + String(++SEQ.order).padStart(4,'0'),
+      customerName: customer,
+      customerEmail: customer.toLowerCase().replace(' ','.') + '@biz.zm',
+      items: [{ name:service, qty, unitPrice }],
+      totalValue: total,
+      status: 'Received',
+      channel,
+      createdAt:  U.now(),
+      updatedAt:  U.now(),
+      notes: '',
+      flags: []
+    };
+
+    DB.orders.unshift(order);
+    if (DB.orders.length > 80) DB.orders.pop();
+
+    this.log(`New order ${order.id} — ${customer} | ${U.fmt$(total)} | ${channel}`);
+    Bus.emit('order:new', { order }, this.id);
+    renderOrders();
+
+    // Schedule automatic status transitions
+    this.scheduleTransitions(order);
+  }
+
+  scheduleTransitions(order) {
+    const stages = ['Received','Processing','Ready','Completed'];
+    let si = 0;
+
+    const advance = () => {
+      if (PAUSED) { setTimeout(advance, 2000); return; }
+      if (si >= stages.length - 1) return;
+      si++;
+      const prev = order.status;
+      order.status = stages[si];
+      order.updatedAt = U.now();
+
+      this.log(`${order.id} → ${order.status}  (prev: ${prev})`);
+      Bus.emit('order:status_change', { order, from: prev, to: order.status }, this.id);
+      renderOrders();
+
+      if (order.status === 'Completed') {
+        DB.metrics.completedOrders++;
+        DB.metrics.totalRevenue  += order.totalValue;
+        DB.metrics.periodRevenue += order.totalValue;
+        this.log(`✓ ${order.id} completed — Revenue +${U.fmt$(order.totalValue)}`);
+        updateMetricsUI();
+      } else {
+        setTimeout(advance, U.rand(5000, 13000));
+      }
+    };
+
+    setTimeout(advance, U.rand(4000, 10000));
+  }
+
+  nudgeStalledOrders() {
+    const stalled = DB.orders.filter(o =>
+      o.status === 'Processing' && U.now() - o.updatedAt > 14000
+    );
+    stalled.slice(0,2).forEach(o => {
+      o.status = 'Ready'; o.updatedAt = U.now();
+      this.log(`⚡ Expedited ${o.id} → Ready (was stalled in Processing)`);
+      Bus.emit('order:status_change', { order:o, from:'Processing', to:'Ready' }, this.id);
+      renderOrders();
+    });
+  }
+
+  async handleComplication() {
+    this.setStatus('busy');
+    const comp = U.pick(POOL.complications.order);
+    const target = DB.orders.find(o => o.status === 'Processing') || DB.orders.find(o => o.status === 'Received');
+    if (target) {
+      this.log(`⚠ Complication on ${target.id}: ${comp}`);
+      Bus.emit('alert:anomaly', { msg:`Order ${target.id}: ${comp}`, severity:'warning' }, this.id, 'warning');
+      await U.sleep(U.rand(2000, 5000));
+      target.flags.push(comp);
+      this.log(`✓ ${target.id}: ${comp} — resolved autonomously`);
+    }
+    this.setStatus('idle');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// QUOTATION AGENT
+// ─────────────────────────────────────────────────────────────
+class QuoteAgent extends Agent {
+  constructor() { super('quote', 'Quotation Agent', '📋', 20000, 30000); }
+
+  async run() {
+    if (Math.random() < 0.1) { await this.handleComplication(); return; }
+    this.advanceExistingQuotes();
+    await this.createQuote();
+    this.checkFollowUps();
+  }
+
+  async createQuote() {
+    const client  = U.pick(POOL.names);
+    const company = U.pick(POOL.companies);
+    const numItems = U.rand(2, 6);
+    const lineItems = Array.from({ length: numItems }, () => {
+      const desc = U.pick(POOL.services);
+      const qty  = U.rand(1, 4);
+      const rate = U.rand(350, 4500);
+      return { desc, qty, rate, amount: qty*rate };
+    });
+    const subtotal = lineItems.reduce((s,i) => s + i.amount, 0);
+    const tax      = Math.round(subtotal * 0.16);
+    const total    = subtotal + tax;
+
+    const q = {
+      id:          'Q-' + String(++SEQ.quote).padStart(4,'0'),
+      clientName:  client,
+      clientCo:    company,
+      clientEmail: client.toLowerCase().replace(' ','.') + '@' + company.toLowerCase().replace(/[^a-z]/g,'').slice(0,8) + '.zm',
+      lineItems, subtotal, tax, total,
+      validityDays: 30,
+      status:      'Draft',
+      createdAt:   U.now(),
+      expiresAt:   U.now() + 30*86400000,
+      updatedAt:   U.now(),
+      followUpSent: false
+    };
+
+    DB.quotes.unshift(q);
+    if (DB.quotes.length > 60) DB.quotes.pop();
+    this.log(`Created ${q.id} for ${client} (${company}) — ${U.fmt$(total)}`);
+    Bus.emit('quote:created', { quote:q }, this.id);
+
+    // Auto-send after short delay
+    setTimeout(() => {
+      if (q.status !== 'Draft') return;
+      q.status = 'Sent'; q.updatedAt = U.now();
+      this.log(`${q.id} sent to ${client} at ${company}`);
+      renderQuotes(); updateMetricsData();
+    }, U.rand(3000, 7000));
+
+    renderQuotes();
+    updateMetricsData();
+  }
+
+  advanceExistingQuotes() {
+    DB.quotes.filter(q => q.status === 'Sent').forEach(q => {
+      const age = U.now() - q.updatedAt;
+      if (age > U.rand(7000, 18000)) {
+        q.status = 'Viewed'; q.updatedAt = U.now();
+        this.log(`${q.id} viewed by client ${q.clientName}`);
+        renderQuotes();
+        // Schedule resolution
+        setTimeout(() => this.resolveQuote(q), U.rand(8000, 24000));
+      }
+    });
+  }
+
+  resolveQuote(q) {
+    if (q.status !== 'Viewed') return;
+    if (Math.random() < 0.08) { // revision complication
+      this.log(`⚠ ${q.id} — ${U.pick(POOL.complications.quote)}`);
+      q.status = 'Sent'; q.updatedAt = U.now(); // reset to Sent
+      renderQuotes();
+      return;
+    }
+    const accepted = Math.random() < 0.62;
+    q.status    = accepted ? 'Accepted' : 'Declined';
+    q.updatedAt = U.now();
+    this.log(`${q.id} ${accepted ? 'ACCEPTED ✓' : 'DECLINED ✗'} — ${q.clientName}`);
+    if (accepted) {
+      DB.metrics.acceptedQuotes++;
+      DB.metrics.totalRevenue  += q.total * 0.35;
+      DB.metrics.periodRevenue += q.total * 0.35;
+      Bus.emit('quote:accepted', { quote:q }, this.id);
+      showToast('Quote Accepted! 🎉', `${q.id} — ${U.fmt$(q.total)} from ${q.clientName}`, 'success');
+    } else {
+      DB.metrics.declinedQuotes++;
+    }
+    renderQuotes(); updateMetricsData(); updateMetricsUI();
+  }
+
+  checkFollowUps() {
+    DB.quotes.filter(q => q.status === 'Sent' && !q.followUpSent && U.now() - q.createdAt > 40000).forEach(q => {
+      q.followUpSent = true;
+      this.log(`📧 Follow-up dispatched to ${q.clientName} for ${q.id}`);
+      Bus.emit('quote:followup', { quote:q }, this.id);
+    });
+  }
+
+  async handleComplication() {
+    this.setStatus('busy');
+    const comp = U.pick(POOL.complications.quote);
+    const tgt  = DB.quotes.find(q => ['Sent','Viewed'].includes(q.status));
+    if (tgt) {
+      this.log(`⚠ ${tgt.id} complication: ${comp}`);
+      await U.sleep(U.rand(2000,4000));
+      this.log(`✓ ${tgt.id}: ${comp} — addressed`);
+    }
+    this.setStatus('idle');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// LEAD GENERATION AGENT
+// ─────────────────────────────────────────────────────────────
+class LeadAgent extends Agent {
+  constructor() { super('lead', 'Lead Generation', '🎯', 12000, 20000); }
+
+  async run() {
+    if (Math.random() < 0.1) { await this.handleComplication(); return; }
+    this.rescoreLeads();
+    await this.discoverLead();
+  }
+
+  async discoverLead() {
+    const company  = U.pick(POOL.companies);
+    const contact  = U.pick(POOL.names);
+    const industry = U.pick(POOL.industries);
+    const estVal   = U.rand(3000, 75000);
+    const source   = U.pick(POOL.leadSources);
+
+    const lead = {
+      id:             'L-' + String(++SEQ.lead).padStart(4,'0'),
+      companyName:    company,
+      contactPerson:  contact,
+      industry,
+      estimatedValue: estVal,
+      source,
+      relevanceScore: U.rand(38, 97),
+      stage:          'New',
+      discoveredAt:   U.now(),
+      lastContactedAt: null,
+      notes:          '',
+      timeline:       ['Discovered via ' + source]
+    };
+
+    DB.leads.unshift(lead);
+    if (DB.leads.length > 70) DB.leads.pop();
+    this.log(`Discovered: ${contact} @ ${company} | ${U.fmt$(estVal)} | Score:${lead.relevanceScore}`);
+    Bus.emit('lead:discovered', { lead }, this.id);
+    updateMetricsData();
+    renderLeads();
+    this.scheduleLeadProgress(lead);
+  }
+
+  scheduleLeadProgress(lead) {
+    const stages = ['New','Contacted','Qualified','Proposal Sent'];
+    let si = 0;
+
+    const advance = () => {
+      if (PAUSED) { setTimeout(advance, 2000); return; }
+      if (si >= stages.length - 1) {
+        // Terminal decision
+        const won = Math.random() < 0.33;
+        lead.stage = won ? 'Won' : 'Lost';
+        lead.lastContactedAt = U.now();
+        if (won) {
+          DB.metrics.wonLeads++;
+          DB.metrics.totalRevenue  += lead.estimatedValue;
+          DB.metrics.periodRevenue += lead.estimatedValue;
+          this.log(`🏆 LEAD WON: ${lead.companyName} — ${U.fmt$(lead.estimatedValue)}`);
+          Bus.emit('lead:won', { lead }, this.id);
+          showToast('Lead Won! 🏆', `${lead.companyName} — ${U.fmt$(lead.estimatedValue)}`, 'success');
+          updateMetricsUI();
+        } else {
+          DB.metrics.lostLeads++;
+          this.log(`Lead ${lead.id} lost — ${lead.companyName}`);
+          Bus.emit('lead:lost', { lead }, this.id);
+        }
+        updateMetricsData(); renderLeads(); return;
+      }
+      si++;
+      lead.stage = stages[si];
+      lead.lastContactedAt = U.now();
+      lead.timeline.push(`${U.fmtTS(U.now())} → ${stages[si]}`);
+      this.log(`Lead ${lead.id} → ${lead.stage}  [${lead.companyName}]`);
+      Bus.emit('lead:qualified', { lead }, this.id);
+      updateMetricsData(); renderLeads();
+      setTimeout(advance, U.rand(12000, 35000));
+    };
+
+    setTimeout(advance, U.rand(7000, 18000));
+  }
+
+  rescoreLeads() {
+    DB.leads.filter(l => !['Won','Lost'].includes(l.stage)).slice(0,4).forEach(l => {
+      const delta = U.rand(-6, 9);
+      l.relevanceScore = Math.max(10, Math.min(99, l.relevanceScore + delta));
+    });
+    renderLeads();
+  }
+
+  async handleComplication() {
+    this.setStatus('busy');
+    const comp = U.pick(POOL.complications.lead);
+    this.log(`⚠ Lead complication: ${comp}`);
+    Bus.emit('alert:anomaly', { msg:`Lead: ${comp}`, severity:'warning' }, this.id, 'warning');
+    await U.sleep(U.rand(1500, 3500));
+    this.log(`✓ Lead complication resolved: ${comp}`);
+    this.setStatus('idle');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// COMMUNICATION AGENT
+// ─────────────────────────────────────────────────────────────
+class CommAgent extends Agent {
+  constructor() { super('comm', 'Communication Agent', '💬', 10000, 18000); }
+
+  async run() {
+    // 8% chance of special event (spam or VIP)
+    if (Math.random() < 0.08) {
+      await this.handleSpecialEvent(); return;
+    }
+    await this.processMessage();
+  }
+
+  async processMessage() {
+    const from     = U.pick(POOL.names);
+    const intent   = U.pick(POOL.intents);
+    const channel  = U.pick(['Email','WhatsApp','Web Chat','Phone','SMS','LinkedIn']);
+    const respTime = U.randF(1.2, 9.5);
+    const priority = (intent === 'complaint' || intent === 'partnership_request') ? 'high' : 'normal';
+    const sentiment = U.pick(['positive','positive','neutral','neutral','neutral','negative','negative']);
+
+    const msg = {
+      id:          'M-' + String(++SEQ.msg).padStart(4,'0'),
+      from,
+      channel,
+      intent,
+      subject:     this.genSubject(intent),
+      body:        '[AI-processed message body — content classified]',
+      priority,
+      routedTo:    this.routeIntent(intent),
+      response:    this.genResponse(intent, from),
+      respondedAt: U.now(),
+      sentiment,
+      responseTime: respTime
+    };
+
+    DB.messages.unshift(msg);
+    if (DB.messages.length > 100) DB.messages.pop();
+
+    // Update running avg response time (exponential moving average)
+    DB.metrics.avgResponseTime = DB.metrics.avgResponseTime * 0.88 + respTime * 0.12;
+
+    this.log(`[${channel}] ${from} | ${intent} → routed:${msg.routedTo} | rt:${respTime.toFixed(1)}s | ${sentiment}`);
+
+    if (intent === 'complaint') {
+      Bus.emit('alert:anomaly', { msg:`Complaint from ${from} via ${channel} — escalated`, severity:'warning' }, this.id, 'warning');
+    }
+    if (intent === 'partnership_request') {
+      Bus.emit('alert:anomaly', { msg:`Partnership inquiry: ${from} — routing to Strategic Ops`, severity:'info' }, this.id);
+    }
+
+    Bus.emit('message:received', { message: msg }, this.id);
+    updateMetricsUI();
+  }
+
+  async handleSpecialEvent() {
+    this.setStatus('busy');
+    const comp = U.pick(POOL.complications.comm);
+    this.log(`⚡ Special event: ${comp}`);
+    if (comp.includes('VIP')) {
+      Bus.emit('alert:anomaly', { msg:`HIGH-PRIORITY: ${comp}`, severity:'critical' }, this.id, 'critical');
+      showToast('VIP Alert!', comp, 'critical');
+    }
+    await U.sleep(U.rand(1000,3000));
+    this.setStatus('idle');
+  }
+
+  genSubject(intent) {
+    return {
+      order_query:         'Order Status Inquiry',
+      quote_followup:      'Re: Quotation Follow-Up',
+      general_inquiry:     'General Business Inquiry',
+      complaint:           'URGENT: Service Complaint',
+      partnership_request: 'Partnership Proposal — Urgent',
+      support_ticket:      'Technical Support Request',
+      billing_query:       'Invoice & Billing Query',
+      feedback:            'Service Feedback Submission'
+    }[intent] || 'General Inquiry';
+  }
+
+  routeIntent(intent) {
+    return {
+      order_query:         'Order Agent',
+      quote_followup:      'Quote Agent',
+      general_inquiry:     'Comm Agent',
+      complaint:           'Strategic Ops',
+      partnership_request: 'Strategic Ops',
+      support_ticket:      'Comm Agent',
+      billing_query:       'Analytics Agent',
+      feedback:            'Analytics Agent'
+    }[intent] || 'Comm Agent';
+  }
+
+  genResponse(intent, from) {
+    const name = from.split(' ')[0];
+    const responses = {
+      order_query:         `Dear ${name}, your order is currently being processed. You'll receive a status update within 2 hours.`,
+      quote_followup:      `Dear ${name}, thank you for your patience. Our team is finalizing your quotation and will send it within 24 hours.`,
+      complaint:           `Dear ${name}, we sincerely apologize for the inconvenience experienced. A senior team member will contact you within 30 minutes.`,
+      partnership_request: `Dear ${name}, we are thrilled by your interest in partnering with ANICADE TECH. We'd love to schedule a discovery call at your convenience.`,
+      general_inquiry:     `Dear ${name}, thank you for reaching out to ANICADE TECH. We'd be happy to discuss how our solutions can benefit your organization.`,
+      support_ticket:      `Dear ${name}, your support ticket has been logged and assigned to a technician. Expected resolution time: 4–8 hours.`,
+      billing_query:       `Dear ${name}, our billing team has reviewed your query. Please find the updated invoice attached.`,
+      feedback:            `Dear ${name}, we greatly appreciate your feedback. Your insights help us continuously improve our services.`
+    };
+    return responses[intent] || `Dear ${name}, thank you for your message. We'll respond shortly.`;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// ANALYTICS AGENT
+// ─────────────────────────────────────────────────────────────
+class AnalyticsAgent extends Agent {
+  constructor() {
+    super('analytics', 'Analytics Agent', '📊', 5000, 5000);
+    this._cycles = 0;
+  }
+
+  async run() {
+    this._cycles++;
+    this.computeMetrics();
+    this.detectAnomalies();
+    updateMetricsUI();
+    updateChartUI();
+
+    // Periodic report every ~60s (12 cycles at 5s)
+    if (this._cycles % 12 === 0) this.generateReport();
+
+    this.log(`Cycle #${this._cycles} — Rev:${U.fmt$(DB.metrics.totalRevenue)} Conv:${DB.metrics.conversionRate.toFixed(1)}% Eff:${DB.metrics.systemEfficiency}%`);
+  }
+
+  computeMetrics() {
+    const m = DB.metrics;
+    const total  = DB.quotes.length;
+    const won    = DB.quotes.filter(q => q.status==='Accepted').length;
+    m.conversionRate = total > 0 ? (won/total*100) : 0;
+    m.activeLeads    = DB.leads.filter(l => !['Won','Lost'].includes(l.stage)).length;
+    m.pendingQuotes  = DB.quotes.filter(q => ['Draft','Sent','Viewed'].includes(q.status)).length;
+
+    // Record revenue history when period has value
+    if (m.periodRevenue > 0) {
+      m.revenueHistory.push(Math.round(m.periodRevenue));
+      if (m.revenueHistory.length > 20) m.revenueHistory.shift();
+      m.periodRevenue = 0;
+    }
+  }
+
+  detectAnomalies() {
+    const m = DB.metrics;
+    const processingQ = DB.orders.filter(o => o.status==='Processing').length;
+    const newLeads    = DB.leads.filter(l => l.stage==='New').length;
+
+    if (processingQ > 7) {
+      Bus.emit('alert:anomaly', { msg:`Order backlog: ${processingQ} orders stuck in Processing`, severity:'warning' }, this.id, 'warning');
+    }
+    if (m.conversionRate < 20 && DB.quotes.length > 8) {
+      Bus.emit('alert:anomaly', { msg:`Low conversion rate: ${m.conversionRate.toFixed(1)}% — review pricing strategy`, severity:'warning' }, this.id, 'warning');
+    }
+    if (m.avgResponseTime > 7.5) {
+      Bus.emit('alert:anomaly', { msg:`High avg response time: ${m.avgResponseTime.toFixed(1)}s — optimize comm workflow`, severity:'critical' }, this.id, 'critical');
+    }
+    if (newLeads > 8) {
+      Bus.emit('alert:anomaly', { msg:`${newLeads} uncontacted leads — Lead Agent bottleneck`, severity:'warning' }, this.id, 'warning');
+    }
+  }
+
+  generateReport() {
+    const m = DB.metrics;
+    const rep = [
+      `PERFORMANCE REPORT`,
+      `Revenue: ${U.fmt$(m.totalRevenue)} | Orders: ${m.completedOrders} | Conv: ${m.conversionRate.toFixed(1)}%`,
+      `Won Leads: ${m.wonLeads} | Pending Quotes: ${m.pendingQuotes} | Eff: ${m.systemEfficiency}%`
+    ].join(' | ');
+    this.log(`📄 ${rep}`);
+    Bus.emit('system:report', { report: rep }, this.id);
+    addAlert(`📊 ${rep}`, 'info');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// STRATEGIC OPERATIONS AGENT
+// ─────────────────────────────────────────────────────────────
+class StrategicAgent extends Agent {
+  constructor() {
+    super('strategic', 'Strategic Operations', '🧠', 15000, 22000);
+    this._eff = 72;
+  }
+
+  async run() {
+    const m  = DB.metrics;
+    const directives = [];
+
+    // Assess bottlenecks
+    const stalledOrders  = DB.orders.filter(o => o.status==='Processing' && U.now()-o.updatedAt>11000).length;
+    const pendingQ       = DB.quotes.filter(q => q.status==='Sent').length;
+    const uncontacted    = DB.leads.filter(l => l.stage==='New').length;
+    const highPriorityMsg= DB.messages.filter(m => m.priority==='high' && U.now()-m.respondedAt<60000).length;
+
+    if (stalledOrders > 3)  directives.push(`Order Agent: expedite ${stalledOrders} stalled orders immediately`);
+    if (pendingQ > 6)       directives.push(`Quote Agent: prioritize follow-up on ${pendingQ} sent quotes`);
+    if (uncontacted > 5)    directives.push(`Lead Agent: initiate contact on ${uncontacted} New leads`);
+    if (highPriorityMsg > 2) directives.push(`Comm Agent: ${highPriorityMsg} high-priority messages require escalation`);
+
+    directives.forEach(d => {
+      this.log(`📋 DIRECTIVE: ${d}`);
+      Bus.emit('directive:issued', { directive: d }, this.id);
+      addAlert(`🧠 ${d}`, 'info');
+    });
+
+    if (directives.length === 0) {
+      const insight = U.pick([
+        'All systems nominal — pipeline balance optimal',
+        'Lead pipeline healthy — no immediate action required',
+        'Revenue trajectory on target — maintaining current strategy',
+        'Recommending increased lead outreach for Q-growth',
+        'Monitoring conversion funnel — no anomalies detected',
+        'Quote acceptance rate trending above average — sustain pricing',
+        'Agent workloads balanced — efficiency score stable'
+      ]);
+      this.log(`✅ ${insight}`);
+    }
+
+    // Compute efficiency score from multiple KPIs
+    const kpis = [
+      Math.min(1, m.conversionRate / 50),            // target 50% conversion
+      Math.min(1, m.completedOrders / 20),           // target 20 orders
+      Math.max(0, 1 - (m.avgResponseTime / 10)),     // lower is better, max 10s
+      Math.min(1, m.wonLeads / 8),                   // target 8 won leads
+      Math.min(1, m.totalRevenue / 100000)           // target $100k
+    ];
+    const rawEff = kpis.reduce((s,v) => s+v, 0) / kpis.length * 100;
+    this._eff = Math.round(Math.max(25, Math.min(99, rawEff)));
+    m.systemEfficiency = this._eff;
+
+    U.el('tb-eff').textContent = this._eff;
+    U.el('eff-bar').style.width = this._eff + '%';
+    U.el('eff-bar').style.background = this._eff > 70
+      ? 'linear-gradient(90deg,var(--cyan2),var(--cyan))'
+      : this._eff > 45
+        ? 'linear-gradient(90deg,var(--amber2),var(--amber))'
+        : 'linear-gradient(90deg,var(--red2),var(--red))';
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// INSTANTIATE AGENTS
+// ─────────────────────────────────────────────────────────────
+const agents = {
+  order:     new OrderAgent(),
+  quote:     new QuoteAgent(),
+  lead:      new LeadAgent(),
+  comm:      new CommAgent(),
+  analytics: new AnalyticsAgent(),
+  strategic: new StrategicAgent()
+};
+
+// ─────────────────────────────────────────────────────────────
+// BUS SUBSCRIPTIONS
+// ─────────────────────────────────────────────────────────────
+Bus.on('alert:anomaly',  ev => addAlert(ev.payload.msg, ev.payload.severity || 'warning'));
+Bus.on('directive:issued', ev => { /* handled inline */ });
+Bus.on('system:report',  ev => { /* handled inline */ });
+Bus.on('order:status_change', ev => renderOrders());
+Bus.on('lead:qualified', ev => renderLeads());
+Bus.on('quote:accepted', ev => renderQuotes());
+Bus.on('*', ev => { updateMetricsData(); });
+
+// ─────────────────────────────────────────────────────────────
+// METRIC DATA UPDATER (called frequently)
+// ─────────────────────────────────────────────────────────────
+function updateMetricsData() {
+  const m = DB.metrics;
+  m.activeLeads   = DB.leads.filter(l => !['Won','Lost'].includes(l.stage)).length;
+  m.pendingQuotes = DB.quotes.filter(q => ['Draft','Sent','Viewed'].includes(q.status)).length;
+  const t = DB.quotes.length;
+  const a = DB.quotes.filter(q => q.status==='Accepted').length;
+  m.conversionRate = t > 0 ? (a/t*100) : 0;
+}
+
+// ─────────────────────────────────────────────────────────────
+// METRICS UI UPDATE
+// ─────────────────────────────────────────────────────────────
+const mcPrev = [null,null,null,null,null,null];
+function updateMetricsUI() {
+  const m = DB.metrics;
+  const vals = [
+    { raw: m.totalRevenue,      fmt: U.fmt$(m.totalRevenue) },
+    { raw: m.completedOrders,   fmt: String(m.completedOrders) },
+    { raw: m.pendingQuotes,     fmt: String(m.pendingQuotes) },
+    { raw: m.activeLeads,       fmt: String(m.activeLeads) },
+    { raw: m.conversionRate,    fmt: m.conversionRate.toFixed(1) + '%' },
+    { raw: m.avgResponseTime,   fmt: m.avgResponseTime.toFixed(1) + 's' }
+  ];
+
+  vals.forEach((v, i) => {
+    const valEl   = U.el(`mv${i}`);
+    const deltaEl = U.el(`md${i}`);
+    const cardEl  = U.el(`mc${i}`);
+    if (!valEl) return;
+
+    valEl.textContent = v.fmt;
+
+    if (mcPrev[i] !== null && v.raw !== mcPrev[i]) {
+      const up = v.raw > mcPrev[i];
+      const pct = mcPrev[i] !== 0 ? Math.abs((v.raw - mcPrev[i]) / mcPrev[i] * 100).toFixed(1) : '—';
+      if (deltaEl) {
+        deltaEl.className = 'mc-delta ' + (up ? 'up' : 'down');
+        deltaEl.textContent = (up ? '▲ +' : '▼ −') + pct + '%';
+      }
+      if (cardEl) {
+        cardEl.classList.remove('fg','fr');
+        void cardEl.offsetWidth;
+        cardEl.classList.add(up ? 'fg' : 'fr');
+      }
+    } else if (mcPrev[i] === null) {
+      if (deltaEl) { deltaEl.className = 'mc-delta flat'; deltaEl.textContent = '— initializing'; }
+    }
+    mcPrev[i] = v.raw;
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// ORDER KANBAN RENDER
+// ─────────────────────────────────────────────────────────────
+const ORDER_STAGES = [
+  { id:'Received',   color:'var(--cyan)',   dot:'c' },
+  { id:'Processing', color:'var(--amber)',  dot:'a' },
+  { id:'Ready',      color:'var(--purple)', dot:'p' },
+  { id:'Completed',  color:'var(--green)',  dot:'g' }
+];
+
+function renderOrders() {
+  const board = U.el('order-kanban');
+  if (!board) return;
+  const byStage = {};
+  ORDER_STAGES.forEach(s => byStage[s.id] = []);
+  DB.orders.slice(0,60).forEach(o => { if (byStage[o.status]) byStage[o.status].push(o); });
+
+  board.innerHTML = '';
+  ORDER_STAGES.forEach(st => {
+    const items = byStage[st.id];
+    const col = document.createElement('div');
+    col.className = 'kb-col';
+    col.innerHTML = `
+      <div class="kb-col-hd">
+        <div class="kb-col-dot" style="background:${st.color}"></div>
+        <div class="kb-col-name">${st.id}</div>
+        <div class="kb-col-cnt">${items.length}</div>
+      </div>
+      <div class="kb-cards" id="okb-${st.id}"></div>`;
+    board.appendChild(col);
+    const cards = col.querySelector(`#okb-${st.id}`);
+    items.slice(0,8).forEach(o => {
+      const c = document.createElement('div');
+      c.className = 'order-card';
+      const initials = o.customerName.split(' ').map(w=>w[0]).join('');
+      c.innerHTML = `
+        <div class="oc-id">${o.id}</div>
+        <div class="oc-name">${initials} · ${o.customerName.split(' ')[0]}</div>
+        <div class="oc-val">${U.fmt$(o.totalValue)}</div>
+        <div class="oc-meta"><span class="oc-ch">${o.channel}</span><span>${o.items[0]?.name?.split(' ')[0]||''}</span></div>`;
+      cards.appendChild(c);
+    });
+  });
+
+  U.el('ob-count').textContent = DB.orders.length + ' ORDERS';
+}
+
+// ─────────────────────────────────────────────────────────────
+// QUOTE KANBAN RENDER
+// ─────────────────────────────────────────────────────────────
+const QUOTE_STAGES = [
+  { id:'Draft',    color:'var(--dim)' },
+  { id:'Sent',     color:'var(--cyan)' },
+  { id:'Viewed',   color:'var(--amber)' },
+  { id:'Accepted', color:'var(--green)' },
+  { id:'Declined', color:'var(--red)' }
+];
+
+function renderQuotes() {
+  const board = U.el('quote-kanban');
+  if (!board) return;
+  const byStage = {};
+  QUOTE_STAGES.forEach(s => byStage[s.id] = []);
+  DB.quotes.slice(0,60).forEach(q => { if (byStage[q.status]) byStage[q.status].push(q); });
+
+  board.innerHTML = '';
+  QUOTE_STAGES.forEach(st => {
+    const items = byStage[st.id];
+    const col = document.createElement('div');
+    col.className = 'kb-col';
+    col.innerHTML = `
+      <div class="kb-col-hd">
+        <div class="kb-col-dot" style="background:${st.color}"></div>
+        <div class="kb-col-name">${st.id}</div>
+        <div class="kb-col-cnt">${items.length}</div>
+      </div>
+      <div class="kb-cards" id="qkb-${st.id}"></div>`;
+    board.appendChild(col);
+    const cards = col.querySelector(`#qkb-${st.id}`);
+    items.slice(0,6).forEach(q => {
+      const rem = Math.max(0, Math.round((q.expiresAt - U.now()) / (1000*60*60*24)));
+      const c = document.createElement('div');
+      c.className = 'quote-card' + (q.status==='Accepted'?' accepted':q.status==='Declined'?' declined':'');
+      c.innerHTML = `
+        <div class="qc-id">${q.id}</div>
+        <div class="qc-client">${q.clientName}</div>
+        <div class="qc-total">${U.fmt$(q.total)}</div>
+        ${['Sent','Viewed'].includes(q.status) ? `<div class="qc-exp">Exp: ${rem}d</div>` : ''}`;
+      cards.appendChild(c);
+    });
+  });
+
+  U.el('qb-count').textContent = DB.quotes.length + ' QUOTES';
+}
+
+// ─────────────────────────────────────────────────────────────
+// LEAD LIST RENDER
+// ─────────────────────────────────────────────────────────────
+function renderLeads() {
+  const list = U.el('lead-list');
+  if (!list) return;
+
+  const sorted = [...DB.leads].sort((a,b) => {
+    const order = ['Won','Lost','Proposal Sent','Qualified','Contacted','New'];
+    const ai = order.indexOf(a.stage), bi = order.indexOf(b.stage);
+    if (ai !== bi) return ai - bi;
+    return b.relevanceScore - a.relevanceScore;
+  }).slice(0,22);
+
+  list.innerHTML = '';
+  sorted.forEach(l => {
+    const sc = l.relevanceScore;
+    const scoreColor = sc>70 ? 'var(--green)' : sc>45 ? 'var(--amber)' : 'var(--red)';
+    const stageKey   = l.stage.toLowerCase().replace(/\s+/g,'-');
+    const rowClass   = l.stage === 'Won' ? ' won' : l.stage === 'Lost' ? ' lost' : l.stage === 'New' ? ' new' : l.stage === 'Qualified' ? ' qualified' : '';
+
+    const div = document.createElement('div');
+    div.className = 'lead-row' + rowClass;
+    div.title = `${l.companyName} | ${l.industry} | ${l.source}`;
+    div.innerHTML = `
+      <div class="lr-top">
+        <div class="lr-company">${l.companyName}</div>
+        <div class="lr-val">${U.fmt$(l.estimatedValue)}</div>
+      </div>
+      <div class="lr-contact">${l.contactPerson} · ${l.industry}</div>
+      <div class="lr-bottom">
+        <div class="lr-score-bar"><div class="lr-score-fill" style="width:${sc}%;background:${scoreColor}"></div></div>
+        <div class="lr-score-num">${sc}</div>
+        <div class="badge badge-${stageKey}">${l.stage}</div>
+      </div>`;
+    list.appendChild(div);
+  });
+
+  U.el('lb-count').textContent = DB.leads.length + ' LEADS';
+}
+
+// ─────────────────────────────────────────────────────────────
+// AGENT CARD SETUP AND UPDATE
+// ─────────────────────────────────────────────────────────────
+const sparkBuffers = {};
+function buildAgentCards() {
+  const list = U.el('agent-list');
+  list.innerHTML = '';
+  Object.values(agents).forEach(agent => {
+    sparkBuffers[agent.id] = [];
+    const card = document.createElement('div');
+    card.className = 'agent-card';
+    card.id = 'acard-' + agent.id;
+    card.onclick = () => toggleAgentLog(agent.id);
+    card.innerHTML = `
+      <div class="ac-top">
+        <div class="ac-icon">${agent.icon}</div>
+        <div class="ac-info">
+          <div class="ac-name">${agent.name}</div>
+          <div class="ac-status-wrap">
+            <span class="ac-status idle" id="ast-${agent.id}">IDLE</span>
+            <span class="ac-activity-count" id="aac-${agent.id}">0 actions</span>
+          </div>
+        </div>
+        <svg class="ac-spark" id="asp-${agent.id}" viewBox="0 0 48 18" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="ac-last" id="acl-${agent.id}">Awaiting first cycle...</div>
+      <div class="ac-log" id="aclog-${agent.id}"></div>`;
+    list.appendChild(card);
+  });
+}
+
+function updateAgentCard(agentId) {
+  const agent   = agents[agentId];
+  const card    = U.el('acard-' + agentId);
+  const statEl  = U.el('ast-'   + agentId);
+  const lastEl  = U.el('acl-'   + agentId);
+  const cntEl   = U.el('aac-'   + agentId);
+  const logEl   = U.el('aclog-' + agentId);
+  if (!card || !agent) return;
+
+  // Status badge
+  if (statEl) {
+    statEl.className = 'ac-status ' + agent.status;
+    statEl.textContent = agent.status.toUpperCase();
+  }
+  // Last action
+  if (lastEl) lastEl.textContent = agent.lastAction;
+  // Action count
+  if (cntEl) {
+    const cnt = DB.metrics.agentActions[agentId] || 0;
+    cntEl.textContent = cnt + ' action' + (cnt!==1?'s':'');
+  }
+
+  // Flash card
+  card.classList.remove('flashing');
+  void card.offsetWidth;
+  card.classList.add('flashing');
+
+  // Update sparkline
+  const buf = sparkBuffers[agentId];
+  buf.push(DB.metrics.agentActions[agentId] || 0);
+  if (buf.length > 20) buf.shift();
+  drawSparkline(agentId);
+
+  // Refresh log if open
+  if (logEl && logEl.classList.contains('open')) {
+    logEl.innerHTML = agent.logs.slice(0,25).map(l =>
+      `<div class="ac-log-line"><span class="lt">${U.fmtT(l.ts)}</span><span class="lm">${U.trunc(l.msg,70)}</span></div>`
+    ).join('');
+  }
+}
+
+function drawSparkline(agentId) {
+  const svg = U.el('asp-' + agentId);
+  const buf = sparkBuffers[agentId];
+  if (!svg || buf.length < 2) return;
+  const max = Math.max(...buf, 1);
+  const pts = buf.map((v,i) => {
+    const x = (i / (buf.length-1)) * 47;
+    const y = 17 - (v / max) * 15;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  svg.innerHTML = `
+    <polyline points="${pts}" fill="none" stroke="var(--cyan)" stroke-width="1.3" opacity="0.7"/>
+    <circle cx="${((buf.length-1)/(buf.length-1))*47}" cy="${(17-(buf[buf.length-1]/max)*15).toFixed(1)}" r="1.5" fill="var(--cyan)"/>`;
+}
+
+function toggleAgentLog(agentId) {
+  const logEl = U.el('aclog-' + agentId);
+  if (!logEl) return;
+  const isOpen = logEl.classList.contains('open');
+
+  // Close all others
+  document.querySelectorAll('.ac-log.open').forEach(el => el.classList.remove('open'));
+
+  if (!isOpen) {
+    logEl.classList.add('open');
+    const agent = agents[agentId];
+    logEl.innerHTML = agent.logs.slice(0,25).map(l =>
+      `<div class="ac-log-line"><span class="lt">${U.fmtT(l.ts)}</span><span class="lm">${U.trunc(l.msg,70)}</span></div>`
+    ).join('');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// REVENUE CHART
+// ─────────────────────────────────────────────────────────────
+function updateChartUI() {
+  const area  = U.el('chart-area');
+  const svg   = U.el('chart-svg-overlay');
+  if (!area || !svg) return;
+
+  const hist = DB.metrics.revenueHistory;
+  const max  = Math.max(...hist, 1);
+
+  // Remove old bar columns
+  area.querySelectorAll('.chart-col').forEach(el => el.remove());
+
+  const H = area.clientHeight || 80;
+  const midpoints = [];
+
+  hist.forEach((v, i) => {
+    const pct = v / max;
+    const barH = Math.max(2, Math.round(pct * H * 0.82));
+
+    const col = document.createElement('div');
+    col.className = 'chart-col';
+    col.title = U.fmt$(v);
+    col.innerHTML = `
+      <div class="chart-tooltip">${U.fmt$(v)}</div>
+      <div class="chart-bar" style="height:${barH}px"></div>`;
+    area.insertBefore(col, svg);
+
+    // Approximate midpoint for SVG line
+    midpoints.push({ x: null, y: H - barH }); // x resolved after layout
+  });
+
+  // Draw trend SVG line (approximate, using percentages)
+  if (hist.length > 1) {
+    const W = area.clientWidth || 200;
+    const step = W / hist.length;
+    const pts = hist.map((v,i) => {
+      const x = i * step + step/2;
+      const y = H - Math.round((v/max)*H*0.82) + 8;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    svg.innerHTML = hist.length > 1
+      ? `<polyline points="${pts}" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-dasharray="4,2" opacity="0.8"/>`
+      : '';
+    svg.setAttribute('viewBox', `0 0 ${W} ${H+8}`);
+  } else {
+    svg.innerHTML = '';
+  }
+
+  U.el('cf-total').textContent = 'TOTAL: ' + U.fmt$(DB.metrics.totalRevenue);
+}
+
+// ─────────────────────────────────────────────────────────────
+// ALERTS PANEL
+// ─────────────────────────────────────────────────────────────
+let alertCount = 0;
+function addAlert(msg, severity='info') {
+  const scroll = U.el('alert-scroll');
+  if (!scroll) return;
+
+  const id   = 'alt-' + U.uid();
+  const item = document.createElement('div');
+  item.className = 'alert-item';
+  item.id = id;
+  item.innerHTML = `
+    <div class="alert-dot ${severity}"></div>
+    <div class="alert-body">${U.trunc(msg, 80)}</div>
+    <div class="alert-ts">${U.fmtTS(U.now())}</div>
+    <button class="alert-x" onclick="dismissAlert('${id}')">✕</button>`;
+
+  scroll.insertBefore(item, scroll.firstChild);
+  alertCount++;
+
+  // Trim to 10
+  const items = scroll.querySelectorAll('.alert-item');
+  if (items.length > 10) items[items.length-1].remove();
+
+  U.el('alert-cnt').textContent = scroll.querySelectorAll('.alert-item').length;
+
+  // Auto-dismiss after 30s
+  setTimeout(() => dismissAlert(id), 30000);
+}
+
+function dismissAlert(id) {
+  const el = U.el(id);
+  if (el) el.remove();
+  const scroll = U.el('alert-scroll');
+  if (scroll) U.el('alert-cnt').textContent = scroll.querySelectorAll('.alert-item').length;
+}
+
+// ─────────────────────────────────────────────────────────────
+// TOAST NOTIFICATIONS
+// ─────────────────────────────────────────────────────────────
+function showToast(title, msg, type='info') {
+  const area  = U.el('toast-area');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<div class="toast-title">${title}</div><div class="toast-body">${msg}</div>`;
+  area.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('toast-out');
+    setTimeout(() => { if(toast.parentNode) toast.remove(); }, 350);
+  }, 5500);
+}
+
+// ─────────────────────────────────────────────────────────────
+// EVENT FEED TICKER
+// ─────────────────────────────────────────────────────────────
+let tickerDirty = false;
+let tickerScheduled = false;
+
+function tickerUpdate() {
+  tickerDirty = true;
+  if (!tickerScheduled) {
+    tickerScheduled = true;
+    setTimeout(flushTicker, 800);
+  }
+}
+
+function flushTicker() {
+  tickerScheduled = false;
+  if (!tickerDirty) return;
+  tickerDirty = false;
+
+  const ticker = U.el('ef-ticker');
+  if (!ticker) return;
+
+  const evs = DB.events.slice(0,50);
+  const html = evs.map(ev => {
+    const detail = typeof ev.payload === 'object'
+      ? U.trunc(JSON.stringify(ev.payload).replace(/[{}"]/g,''), 55)
+      : String(ev.payload);
+    return `<span class="ef-event">
+      <span class="ef-time">[${U.fmtTS(ev.timestamp)}]</span>
+      <span class="ef-agent">[${ev.agentId.toUpperCase()}]</span>
+      <span class="ef-sep">›</span>
+      <span class="ef-type">${ev.channel}</span>
+      <span class="ef-sep">→</span>
+      <span class="ef-detail">${detail}</span>
+    </span>`;
+  }).join('');
+
+  // Double for seamless scroll loop
+  ticker.innerHTML = html + html;
+  const duration = Math.max(25, evs.length * 3.5);
+  ticker.style.animationDuration = duration + 's';
+}
+
+// ─────────────────────────────────────────────────────────────
+// UPTIME & EPM COUNTERS
+// ─────────────────────────────────────────────────────────────
+function startSystemCounters() {
+  // Uptime
+  setInterval(() => {
+    const s  = Math.floor((U.now() - START_TIME) / 1000);
+    const h  = Math.floor(s / 3600).toString().padStart(2,'0');
+    const m  = Math.floor((s % 3600) / 60).toString().padStart(2,'0');
+    const sc = (s % 60).toString().padStart(2,'0');
+    const el = U.el('tb-uptime');
+    if (el) el.textContent = `${h}:${m}:${sc}`;
+  }, 1000);
+
+  // Events per minute
+  setInterval(() => {
+    epmValue = epmCounter;
+    epmCounter = 0;
+    const el = U.el('tb-epm');
+    if (el) el.textContent = epmValue;
+  }, 60000);
+}
+
+// ─────────────────────────────────────────────────────────────
+// MODAL
+// ─────────────────────────────────────────────────────────────
+const G = {
+  closeModal(e) {
+    if (!e || e.target === U.el('modal-bg')) U.el('modal-bg').classList.remove('open');
+  },
+  togglePause() {
+    PAUSED = !PAUSED;
+    const btn = U.el('btn-pause');
+    btn.textContent = PAUSED ? '▶ RESUME ALL' : '⏸ PAUSE ALL';
+    btn.className = PAUSED ? 'btn active' : 'btn';
+    showToast(PAUSED ? 'System Paused' : 'System Resumed',
+              PAUSED ? 'All agent cycles halted' : 'All agents resuming normal operation',
+              PAUSED ? 'warning' : 'success');
+  },
+  exportReport() {
+    const m = DB.metrics;
+    const lines = [
+      '═══════════════════════════════════════════════════════',
+      '         AI COMMAND CENTER — PERFORMANCE REPORT',
+      '         ANICADE TECH · KABWE · ZAMBIA',
+      '═══════════════════════════════════════════════════════',
+      `Generated:     ${new Date().toLocaleString()}`,
+      `Uptime:        ${Math.floor((U.now()-START_TIME)/60000)} minutes`,
+      `Efficiency:    ${m.systemEfficiency}%`,
+      '',
+      '--- KEY METRICS ---',
+      `Total Revenue:        ${U.fmt$(m.totalRevenue)}`,
+      `Completed Orders:     ${m.completedOrders}`,
+      `Accepted Quotes:      ${m.acceptedQuotes}`,
+      `Declined Quotes:      ${m.declinedQuotes}`,
+      `Won Leads:            ${m.wonLeads}`,
+      `Lost Leads:           ${m.lostLeads}`,
+      `Conversion Rate:      ${m.conversionRate.toFixed(1)}%`,
+      `Avg Response Time:    ${m.avgResponseTime.toFixed(1)}s`,
+      `Total Events Logged:  ${SEQ.event}`,
+      '',
+      '--- AGENT ACTIVITY ---',
+      ...Object.entries(m.agentActions).map(([k,v]) => `  ${k.padEnd(12)}: ${v} actions`),
+      '',
+      '--- RECENT ORDERS (last 10) ---',
+      ...DB.orders.slice(0,10).map(o => `  ${o.id} | ${o.customerName} | ${U.fmt$(o.totalValue)} | ${o.status}`),
+      '',
+      '--- RECENT QUOTES (last 10) ---',
+      ...DB.quotes.slice(0,10).map(q => `  ${q.id} | ${q.clientName} | ${U.fmt$(q.total)} | ${q.status}`),
+      '',
+      '--- LEADS PIPELINE (last 10) ---',
+      ...DB.leads.slice(0,10).map(l => `  ${l.id} | ${l.companyName} | ${l.stage} | Score:${l.relevanceScore} | ${U.fmt$(l.estimatedValue)}`),
+      '',
+      '═══════════════════════════════════════════════════════',
+      '  END OF REPORT — ANICADE TECH COMMAND CENTER v2.0',
+      '═══════════════════════════════════════════════════════'
+    ];
+    const blob = new Blob([lines.join('\n')], { type:'text/plain' });
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = `acc-report-${Date.now()}.txt`;
+    a.click();
+    showToast('Report Exported', 'Performance report downloaded successfully', 'success');
+  },
+  resetSystem() {
+    if (!confirm('⚠ Reset all system data and reinitialize?\n\nThis will clear all orders, quotes, leads, and metrics.')) return;
+    try { localStorage.removeItem('acc_state'); } catch(e) {}
+    location.reload();
+  }
+};
+
+// ─────────────────────────────────────────────────────────────
+// PERSISTENCE (localStorage)
+// ─────────────────────────────────────────────────────────────
+function saveState() {
+  try {
+    localStorage.setItem('acc_state', JSON.stringify({
+      v: 2,
+      orders:  DB.orders.slice(0,25),
+      quotes:  DB.quotes.slice(0,20),
+      leads:   DB.leads.slice(0,25),
+      metrics: DB.metrics,
+      SEQ, START_TIME
+    }));
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const raw  = localStorage.getItem('acc_state');
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data.v !== 2) return false;
+    DB.orders.push(...(data.orders||[]));
+    DB.quotes.push(...(data.quotes||[]));
+    DB.leads.push(...(data.leads||[]));
+    Object.assign(DB.metrics, data.metrics||{});
+    Object.assign(SEQ, data.SEQ||{});
+    START_TIME = data.START_TIME || U.now();
+    return true;
+  } catch(e) { return false; }
+}
+
+// ─────────────────────────────────────────────────────────────
+// INITIALIZATION
+// ─────────────────────────────────────────────────────────────
+async function init() {
+  const fill    = U.el('init-fill');
+  const logText = U.el('init-log');
+
+  const steps = [
+    { pct:10, msg:'Mounting agent runtime engine...',    agent: null },
+    { pct:22, msg:'Connecting EventBus channels...',     agent: null },
+    { pct:35, msg:'Loading persistence layer...',        agent: null },
+    { pct:48, msg:'Deploying Order Management Agent...', agent:'order' },
+    { pct:56, msg:'Deploying Quotation Agent...',        agent:'quote' },
+    { pct:64, msg:'Deploying Lead Generation Agent...',  agent:'lead' },
+    { pct:72, msg:'Deploying Communication Agent...',    agent:'comm' },
+    { pct:82, msg:'Deploying Analytics Agent...',        agent:'analytics' },
+    { pct:91, msg:'Deploying Strategic Ops Agent...',    agent:'strategic' },
+    { pct:97, msg:'Rendering command center UI...',      agent: null },
+    { pct:100, msg:'<span>ALL SYSTEMS ONLINE ✓</span>',  agent: null }
+  ];
+
+  for (const step of steps) {
+    fill.style.width = step.pct + '%';
+    logText.innerHTML = step.msg;
+    if (step.agent) {
+      const ia = U.el('ia-' + step.agent);
+      if (ia) ia.classList.add('done');
+    }
+    await U.sleep(160 + Math.random()*80);
+  }
+
+  // Restore or fresh start
+  const restored = loadState();
+
+  // Build UI
+  buildAgentCards();
+  renderOrders();
+  renderQuotes();
+  renderLeads();
+  updateMetricsUI();
+  updateChartUI();
+  startSystemCounters();
+
+  // Persistence interval
+  setInterval(saveState, 10000);
+
+  // Periodic full re-renders
+  setInterval(() => {
+    renderOrders();
+    renderQuotes();
+    renderLeads();
+    updateMetricsUI();
+  }, 3500);
+
+  // Start all agents
+  Object.values(agents).forEach(a => a.start());
+
+  // Hide init screen
+  await U.sleep(400);
+  U.el('init-screen').classList.add('gone');
+
+  // Welcome
+  addAlert('AI Command Center v2.0 fully operational — 6 agents deployed', 'info');
+  if (restored) {
+    showToast('State Restored', 'Previous session data loaded from cache', 'info');
+  }
+  showToast('ANICADE TECH', 'Multi-Agent Command Center is now LIVE', 'success');
+}
+
+// Boot
+init();
+</script>
+</body>
+</html>
